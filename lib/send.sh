@@ -110,12 +110,13 @@ esac
 # ---- 排障日志 ----
 dbg() {
   if [ "$(setting NOTIFY_DEBUG 0)" = "1" ]; then
-    # Grok must also work on machines with no ~/.claude directory.
+    # Grok and Antigravity must also work on machines with no ~/.claude directory.
     local debug_dir="$CLAUDE_DIR"
-    if [ "$agent" = "Grok" ]; then
-      debug_dir="$CONFIG_DIR"
-      mkdir -p "$debug_dir" 2>/dev/null || return 0
-    fi
+    case "$agent" in
+      Grok|Antigravity)
+        debug_dir="$CONFIG_DIR"
+        mkdir -p "$debug_dir" 2>/dev/null || return 0 ;;
+    esac
     printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$debug_dir/notify-debug.log"
   fi
   return 0
@@ -153,6 +154,14 @@ terminal_is_focused() {
       local front_name
       front_name=$(lsappinfo info -only name "$asn" 2>/dev/null)
       local p=$$ i=0 chain=""
+      # A caller that starts this script detached and then exits leaves it an
+      # orphan: its own chain ends at pid 1 and never reaches the terminal.
+      # Such a caller names a live ancestor in NOTIFY_FOCUS_PID. Unset, empty
+      # or non-numeric keeps the walk from this process.
+      case "${NOTIFY_FOCUS_PID:-}" in
+        ''|*[!0-9]*) ;;
+        *) p=$NOTIFY_FOCUS_PID ;;
+      esac
       while [ "$i" -lt 25 ]; do
         chain="$chain $p"
         if [ "$p" = "$front_pid" ]; then

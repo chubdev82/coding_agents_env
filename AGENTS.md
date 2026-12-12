@@ -1,7 +1,8 @@
 # coding_agents_env — coding agent 环境定制仓库
 
-这个仓库集中管理我个人对各个 coding agent（Claude Code / Codex / OpenCode / Grok CLI）的
-环境定制：状态栏、通知 hooks 等。目标是在任何新开发机上 clone 下来即可一键部署。
+这个仓库集中管理我个人对各个 coding agent（Claude Code / Codex / OpenCode / Grok CLI /
+Google Antigravity）的环境定制：状态栏、通知 hooks 等。目标是在任何新开发机上 clone
+下来即可一键部署。
 本文件供各 agent 读取（`CLAUDE.md` 只是 `@AGENTS.md`
 一行引入，给不支持直接读 AGENTS.md 的旧版 Claude Code 用）。
 
@@ -18,8 +19,8 @@
      新位置、旧路径留软链，token 原样保留；模板新增的开关自动补齐，改过名的
      键用旧值生成新键
    - 检测本机装了哪些 agent（看 `~/.claude` `~/.codex` `~/.config/opencode`
-     `${GROK_HOME:-$HOME/.grok}` 或 PATH），逐个执行 `<agent>/install.sh`。也可指定：
-     `bash install.sh claude` 或 `bash install.sh grok`
+     `${GROK_HOME:-$HOME/.grok}` `~/.gemini/antigravity-cli` 或 PATH），逐个执行
+     `<agent>/install.sh`。也可指定：`bash install.sh claude` 或 `bash install.sh grok`
    - Claude Code：在 `~/.claude/settings.json` 写入 statusLine 配置和
      Notification/Stop hooks，命令指向本仓库内脚本的绝对路径（git pull 即生效，
      不拷贝文件）。旧版仓库布局写入的条目会被识别并替换
@@ -47,9 +48,20 @@
      不加引号和 `&`（Grok 会把整段当成程序名，引号会触发 os error 123）。
      这个 `.cmd` 再调用 `bash.exe` 执行 `statusline.sh`。hook 命令不加 `&`，
      Grok 自己会补
+   - Antigravity：在 `~/.gemini/config/hooks.json` 写入具名 hook `coding_agents_env`
+     （只含一条 `Stop`，指向仓库的 `antigravity/hooks/notify.sh`），其他名字的
+     hook 保留；这个文件由 Antigravity CLI、桌面 App、IDE 共用。找到 CLI 时再在
+     `~/.gemini/antigravity-cli/settings.json` 的 `statusLine` 写入 `type` 和
+     `command`，指向 `antigravity/statusline/statusline.sh`，`padding` / `enabled` /
+     `stack_with_default` 和其他键保留。两个文件任何一个不是单个 JSON 对象时
+     安装失败，两个都不改。待审批通知由状态栏脚本发出（Antigravity 没有对应的
+     hook 事件），所以状态栏被关掉时只剩回合结束通知。没有 idle 事件。检测看
+     `~/.gemini/antigravity-cli` / `~/.gemini/antigravity` / `~/.gemini/antigravity-ide`
+     或 PATH 里的 `agy`；只有 `~/.gemini` 不算（Gemini CLI 也用它）。Windows 暂不
+     支持：只打印一行提示并以 0 退出，不改任何文件
 2. **交互式收集通知渠道配置**。检查 `~/.config/coding_agents_env/notify.env`：
    若没有任何渠道键填了值，在对话中询问用户。判断命令（有输出即视为已配置，
-   通用键和 `CLAUDE_` / `CODEX_` / `OPENCODE_` / `GROK_` 前缀键都算）：
+   通用键和 `CLAUDE_` / `CODEX_` / `OPENCODE_` / `GROK_` / `ANTIGRAVITY_` 前缀键都算）：
    `grep -E '^([A-Z]+_)?(TELEGRAM_BOT_TOKEN|DISCORD_WEBHOOK_URL)=.+' ~/.config/coding_agents_env/notify.env`
    - 用哪个通知渠道？（Telegram / Discord / 两者 / 暂不配置）
    - 对应的凭据：Telegram 要 bot token + chat_id（用户没有的话，指引：找
@@ -95,12 +107,20 @@
      按 `grok/README.md` 的隔离 dry-run 检查 `end_turn`、`permission_prompt`、
      `idle_prompt`，包括子 agent 待审批仍通知、子 agent Stop / idle 和退出会话
      不通知；不必真发或改本机通知开关。状态栏配置要重启 Grok 才加载
+   - 装了 Antigravity 的机器：`jq '.coding_agents_env' ~/.gemini/config/hooks.json`
+     能看到一条指向本仓库 `antigravity/hooks/notify.sh` 的 `Stop`；
+     `jq '.statusLine' ~/.gemini/antigravity-cli/settings.json` 的 `command` 指向
+     `antigravity/statusline/statusline.sh`。状态栏冒烟：
+     `echo '{"model":{"display_name":"Gemini Test"},"workspace":{"current_dir":"'$HOME'"},"context_window":{"used_percentage":42},"quota":{"gemini-weekly":{"remaining_fraction":0.9}}}' | bash antigravity/statusline/statusline.sh`
+     按 `antigravity/README.md` 的隔离 dry-run 检查回合结束、待审批，以及子 agent
+     和出错结束不通知；不必真发或改本机通知开关。Stop hook 的 stdout 固定是 `{}`，
+     dry-run 预览在 stderr。hook 和状态栏在新开的 Antigravity 会话里生效
 4. 提醒用户：
    - 状态栏用量默认只显示 Claude Code 喂给 stdin 的 session/weekly；想看按模型的
      周配额需把 `notify.env` 的 `CLAUDE_STATUSLINE_USAGE_API` 设 1（用本机 OAuth
      token 调未公开接口，默认关闭，不要替用户打开）。开启后 macOS 若弹 Keychain
      授权选 "Always Allow"，不授权时脚本自动回退读 `~/.claude/.credentials.json`
-   - 重启各 agent 会话；Claude Code 用 `/hooks` 确认 hooks 已注册
+   - 重启各 agent 会话；Claude Code 和 Antigravity CLI 都可以用 `/hooks` 确认 hooks 已注册
 
 依赖：`bash` `curl` `git` `jq`。缺 `jq` 时 macOS 用 `brew install jq`，
 Windows Git Bash 把 `jq.exe` 放进 PATH。
@@ -155,6 +175,18 @@ jq 检查没有旧路径残留，以及 `~/.config/coding_agents_env/notify.env`
     `[ui.status_line]` 的 `type` / `command`。开关和渠道由 `lib/send.sh`
     统一处理；Grok 调试日志写入共用配置目录下的 `notify-debug.log`。
     Stop gate 的重复触发限制及隔离测试见 grok/README.md
+- `antigravity/` — Google Antigravity（CLI `agy`；Stop hook 对桌面 App / IDE 同样生效）：
+  - `hooks/notify.sh` 适配层：主会话 `Stop` 仅接受 `terminationReason=NO_TOOL_CALL`，
+    摘要从 `transcriptPath` 读最后一条回复；子 agent（`conversationId` 与
+    `rootConversationId` 不同）不通知。另接收状态栏脚本发来的 `PermissionPending`。
+    stdout 固定输出 `{}` 作为 hook 结果，dry-run 预览走 stderr
+  - `statusline/statusline.sh` 两行状态栏：模型/effort/目录/git 分支 + context
+    进度条 + 订阅配额（已用百分比）。分支直接读 `.git/HEAD`，不调用 git。同时
+    是待审批通知的事件源：负载里的 `tool_confirmation_pending` 第一次变成 true
+    时后台启动 `hooks/notify.sh`，按会话用标记文件去重
+  - `install.sh` 合并 `~/.gemini/config/hooks.json` 的具名 hook 和
+    `~/.gemini/antigravity-cli/settings.json` 的 `statusLine`。限制和隔离测试见
+    antigravity/README.md
 
 ## 约定
 
@@ -167,8 +199,8 @@ jq 检查没有旧路径残留，以及 `~/.config/coding_agents_env/notify.env`
 - 密钥（IM token 等）一律放 `~/.config/coding_agents_env/notify.env` 这类机器
   本地文件，绝不进仓库
 - 通知行为和状态栏的开关一律加在 `notify.env`（由 `send.sh` / 各 agent 脚本
-  运行时读取、带默认值），agent 专属的键加 `CLAUDE_` / `CODEX_` / `OPENCODE_` / `GROK_`
-  前缀；任何 `NOTIFY_*` 开关都支持加前缀只对某个 agent 生效。不要做进各 agent
+  运行时读取、带默认值），agent 专属的键加 `CLAUDE_` / `CODEX_` / `OPENCODE_` / `GROK_` /
+  `ANTIGRAVITY_` 前缀；任何 `NOTIFY_*` 开关都支持加前缀只对某个 agent 生效。不要做进各 agent
   配置文件的 matcher——保证部署一次后调开关只改 notify.env、即时生效，
   不需要重装或重启
 - 各 agent 目录的适配层只做"自家事件格式 → send.sh 参数"的翻译，开关、措辞、

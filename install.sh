@@ -11,6 +11,8 @@
 #        opencode/  → ~/.config/opencode/plugins/ 的通知插件
 #        grok/      → ~/.grok/hooks/coding_agents_env.json 的原生通知 hooks
 #                     + config.toml 的 [ui.status_line]
+#        antigravity/ → ~/.gemini/config/hooks.json 的 Stop hook
+#                     + ~/.gemini/antigravity-cli/settings.json 的 statusLine
 #      也可只装指定的：bash install.sh claude
 #
 # 原则：只增删本仓库自己的条目（按脚本路径特征识别），机器上已有的其他工具
@@ -130,6 +132,10 @@ else
   { [ -d "${CODEX_HOME:-$HOME/.codex}" ] || command -v codex >/dev/null 2>&1; } && agents="$agents codex"
   { [ -d "$HOME/.config/opencode" ] || command -v opencode >/dev/null 2>&1; } && agents="$agents opencode"
   { [ -d "${GROK_HOME:-$HOME/.grok}" ] || command -v grok >/dev/null 2>&1; } && agents="$agents grok"
+  # ~/.gemini alone is not enough: Gemini CLI uses that directory too.
+  { [ -d "$HOME/.gemini/antigravity-cli" ] || [ -d "$HOME/.gemini/antigravity" ] \
+    || [ -d "$HOME/.gemini/antigravity-ide" ] || command -v agy >/dev/null 2>&1; } \
+    && agents="$agents antigravity"
 fi
 
 installed=""
@@ -141,7 +147,7 @@ for a in $agents; do
     echo "ℹ️  跳过 ${a}：本仓库尚无 $a/install.sh"
   fi
 done
-[ -n "$installed" ] || { echo "未检测到任何受支持的 agent（claude / codex / opencode / grok）" >&2; exit 1; }
+[ -n "$installed" ] || { echo "未检测到任何受支持的 agent（claude / codex / opencode / grok / antigravity）" >&2; exit 1; }
 
 echo ""
 echo "✅ 安装完成：$installed"

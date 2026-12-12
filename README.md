@@ -2,7 +2,7 @@
 
 集中管理我对各个 coding agent 的环境定制——[Claude Code](https://docs.claude.com/en/docs/claude-code)、
 [Codex](https://developers.openai.com/codex)、[OpenCode](https://opencode.ai)、
-[Grok CLI](grok/README.md)——
+[Grok CLI](grok/README.md)、[Google Antigravity](antigravity/README.md)——
 clone 到任何新开发机，一条命令（或一句提示词）完成部署。
 （仓库曾名 `cc_statusline`，最初只有 Claude Code 状态栏；后扩展为 `cc_dev_env`；
 接入 Codex / OpenCode 后改为现名。）
@@ -24,6 +24,7 @@ ctx ██████░░░░ 67% | session:3% weekly:9%
 | `codex/` | Codex CLI：hooks.json 通知适配（含 hook 信任 hash 的自动写入）、`[tui] status_line` 配置片段 | [codex/README.md](codex/README.md) |
 | `opencode/` | OpenCode：通知插件（OpenCode 没有可配置的状态栏） | [opencode/README.md](opencode/README.md) |
 | `grok/` | Grok CLI：两行自定义状态栏（模型/effort/目录/分支/context/费用）、原生 Stop / Notification hooks | [grok/README.md](grok/README.md) |
+| `antigravity/` | Google Antigravity：Stop hook 通知、由状态栏发出的待审批通知、两行自定义状态栏（模型/effort/目录/分支/context/配额）。Windows 暂不支持 | [antigravity/README.md](antigravity/README.md) |
 | `install.sh` | 一键部署：共用配置生成/迁移，再按本机装了哪些 agent 分发到各目录，幂等可重复执行 | — |
 | `AGENTS.md` | 让 agent 自己会装：描述部署流程与仓库约定（供各 agent 读取；`CLAUDE.md` 仅一行 `@AGENTS.md`） | — |
 
@@ -34,7 +35,7 @@ ctx ██████░░░░ 67% | session:3% weekly:9%
 **方式一：让 agent 自己装（推荐）**
 
 ```bash
-git clone https://github.com/stigachen/coding_agents_env && cd coding_agents_env && claude   # 或 codex / opencode / grok
+git clone https://github.com/stigachen/coding_agents_env && cd coding_agents_env && claude   # 或 codex / opencode / grok / agy
 ```
 
 然后直接说：
@@ -50,6 +51,7 @@ agent 会按 `AGENTS.md` 里的流程执行 `install.sh`、做冒烟验证、并
 bash install.sh            # 自动检测本机装了哪些 agent
 bash install.sh claude     # 只装指定的
 bash install.sh grok       # Grok 原生通知和自定义状态栏，不依赖 Claude Code
+bash install.sh antigravity   # Antigravity 通知和自定义状态栏（macOS / Linux）
 ```
 
 两种方式都是幂等的。安装后：
@@ -65,7 +67,10 @@ bash install.sh grok       # Grok 原生通知和自定义状态栏，不依赖 
    需执行 `bash install.sh grok` 注册原生 hooks 和 `[ui.status_line]`；未安装前
    不再通过 Claude 入口通知，详见 [Grok 说明](grok/README.md)。状态栏在下次启动
    Grok 时加载
-4. 重启各 agent 会话；Claude Code 用 `/hooks` 确认 hooks 已注册
+4. Antigravity 的待审批通知由状态栏脚本发出，状态栏被关掉时只剩回合结束通知；
+   开关是 `ANTIGRAVITY_NOTIFY_ON_STOP` / `ANTIGRAVITY_NOTIFY_ON_PERMISSION`，
+   详见 [Antigravity 说明](antigravity/README.md)
+5. 重启各 agent 会话；Claude Code 和 Antigravity CLI 用 `/hooks` 确认 hooks 已注册
 
 **依赖**：`bash` `curl` `git` `jq`（macOS: `brew install jq`；Windows Git Bash:
 把 `jq.exe` 放进 PATH）。支持 macOS / Windows (Git Bash) / Linux。
