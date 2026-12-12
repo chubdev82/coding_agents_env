@@ -71,7 +71,7 @@ Antigravity 的 hook 事件只有 `SessionStart`、`PreToolUse`、`PostToolUse`�
 
 ```
 Gemini 4 Carbon (High) | coding_agents_env | git:main
-ctx ████░░░░░░ 42% | 5h:6% weekly:44%
+ctx ████░░░░░░ 42% | session:6% | weekly:44%
 ```
 
 | 段 | 来源 | 缺失时 |
@@ -88,8 +88,10 @@ ctx ████░░░░░░ 42% | 5h:6% weekly:44%
 
 配额桶的名字是 `<家族>-<窗口>`，例如 `gemini-5h`、`gemini-weekly`、`3p-5h`、
 `3p-weekly`。当前模型名里带 `gemini` 时显示 `gemini-` 开头的桶，否则显示
-`3p-` 开头的，并去掉前缀。没有匹配的桶时显示全部桶和完整名字。显示的是已用
-量，和本仓库 Claude 状态栏一致；CLI 自带的指示器显示的是剩余量。
+`3p-` 开头的，并去掉前缀。没有匹配的桶时显示全部桶和完整名字。窗口是若干
+小时的桶（现在是 `5h`）显示成 `session`，和本仓库 Claude 状态栏的叫法一致；
+各桶之间用 ` | ` 隔开。显示的是已用量，也和 Claude 状态栏一致；CLI 自带的
+指示器显示的是剩余量。
 
 进度条 10 格，低于 60% 绿，60% 到 80% 黄，80% 起红。没有可显示的字段时不
 输出。不显示费用、账号和订阅档位，不读 `notify.env`，不联网。

@@ -31,7 +31,10 @@ parsed=$(printf '%s' "$input" | jq -r '
                   and .value.disabled != true))
      | sort_by(.key)) as $buckets
   | ($buckets | map(select(.key | startswith($family)))) as $own
-  | (if ($own | length) > 0 then $own | map(.key |= ltrimstr($family)) else $buckets end) as $shown
+  # The hour-long window (5h today) is the session quota, as in the Claude
+  # status line. It keeps its family prefix when every bucket is shown.
+  | ((if ($own | length) > 0 then $own | map(.key |= ltrimstr($family)) else $buckets end)
+     | map(.key |= (if test("(^|-)[0-9]+h$") then sub("[0-9]+h$"; "session") else . end))) as $shown
   | [
       $model,
       # The model label usually ends in the effort already: "... (High)".
@@ -44,7 +47,7 @@ parsed=$(printf '%s' "$input" | jq -r '
       ($shown | map(.key + ":"
           + ((1 - .value.remaining_fraction) * 100 | round
              | if . < 0 then 0 elif . > 100 then 100 else . end | tostring) + "%")
-        | join(" ")),
+        | join(" | ")),
       (if .tool_confirmation_pending == true then "1" else "" end),
       (if (.conversation_id | s) != "" then .conversation_id else .session_id end | s)
     ] | join("\u001f")

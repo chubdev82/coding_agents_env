@@ -92,7 +92,7 @@ class StatuslineTest(unittest.TestCase):
         })
         self.assertEqual(self.visible(output), [
             "Gemini 4 Carbon (High) | coding_agents_env | git:main",
-            "ctx " + ("█" * 4) + ("░" * 6) + " 42% | 5h:6% weekly:44%",
+            "ctx " + ("█" * 4) + ("░" * 6) + " 42% | session:6% | weekly:44%",
         ])
         self.assertIn("\x1b[2m", output)
         self.assertIn("\x1b[0;32m", output)
@@ -124,18 +124,34 @@ class StatuslineTest(unittest.TestCase):
             "gemini-weekly": {"remaining_fraction": 0.2},
         }
         gemini = self.render({"model": {"display_name": "Gemini 4 Argon"}, "quota": quota})
-        self.assertEqual(self.visible(gemini)[1], "5h:10% weekly:80%")
+        self.assertEqual(self.visible(gemini)[1], "session:10% | weekly:80%")
         other = self.render({"model": {"display_name": "Claude Opus 5"}, "quota": quota})
-        self.assertEqual(self.visible(other)[1], "5h:25% weekly:50%")
+        self.assertEqual(self.visible(other)[1], "session:25% | weekly:50%")
         # No model yet: the Gemini buckets.
-        self.assertEqual(self.visible(self.render({"quota": quota})), ["5h:10% weekly:80%"])
+        self.assertEqual(self.visible(self.render({"quota": quota})), ["session:10% | weekly:80%"])
 
     def test_quota_falls_back_to_every_bucket_with_its_full_name(self):
         output = self.render({
             "model": {"display_name": "Claude Opus 5"},
             "quota": {"gemini-weekly": {"remaining_fraction": 0.9378}, "credits": {"remaining_fraction": 0.5}},
         })
-        self.assertEqual(self.visible(output)[1], "credits:50% gemini-weekly:6%")
+        self.assertEqual(self.visible(output)[1], "credits:50% | gemini-weekly:6%")
+
+    def test_hour_window_is_named_session(self):
+        output = self.render({
+            "model": {"display_name": "Claude Opus 5"},
+            "quota": {
+                "gemini-5h": {"remaining_fraction": 0.9},
+                "gemini-12h": {"remaining_fraction": 0.8},
+                "5h": {"remaining_fraction": 0.7},
+                "gemini-5hours": {"remaining_fraction": 0.6},
+                "batch": {"remaining_fraction": 0.5},
+            },
+        })
+        self.assertEqual(
+            self.visible(output)[1],
+            "session:30% | batch:50% | gemini-session:20% | gemini-session:10% | gemini-5hours:40%",
+        )
 
     def test_unusable_quota_buckets_are_skipped(self):
         output = self.render({"quota": {
@@ -147,7 +163,7 @@ class StatuslineTest(unittest.TestCase):
             "gemini-under": {"remaining_fraction": -0.5},
             "gemini-weekly": {"remaining_fraction": 0.43999, "disabled": False},
         }})
-        self.assertEqual(self.visible(output), ["over:0% under:100% weekly:56%"])
+        self.assertEqual(self.visible(output), ["over:0% | under:100% | weekly:56%"])
         for quota in (None, [], "text", {}):
             with self.subTest(quota=quota):
                 self.assertEqual(self.render({"quota": quota}), "")
