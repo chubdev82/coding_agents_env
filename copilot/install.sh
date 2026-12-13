@@ -17,8 +17,6 @@ COPILOT_DIR="${COPILOT_HOME:-$HOME/.copilot}"
 HOOK_DIR="$COPILOT_DIR/hooks"
 HOOKS="$HOOK_DIR/coding_agents_env.json"
 SETTINGS="$COPILOT_DIR/settings.json"
-# Entries whose command names this path are ours.
-MARK=/copilot/hooks/notify.sh
 hooks_in=""
 hooks_out=""
 cleanup() {
@@ -105,12 +103,16 @@ fi
 # No matcher on notification: the adapter picks the types, so a later change
 # to that list arrives with git pull and needs no reinstall.
 hooks_out=$(mktemp "$HOOK_DIR/.coding_agents_env.XXXXXX")
-jq --arg mark "$MARK" --argjson ours "$handlers" '
+# Entries whose command names our script path are ours. The path is written
+# inside the filter: Git Bash rewrites an argument that starts with / into a
+# Windows path before a native jq.exe sees it, and the match would then fail.
+jq --argjson ours "$handlers" '
   def text: if type == "string" then . else "" end;
+  def mark: "/copilot/hooks/notify.sh";
   def is_ours:
     type == "object"
-    and (([.bash, .command, .powershell, .exec] | any(.[]; text | contains($mark)))
-         or (.args | if type == "array" then any(.[]; text | contains($mark)) else false end));
+    and (([.bash, .command, .powershell, .exec] | any(.[]; text | contains(mark)))
+         or (.args | if type == "array" then any(.[]; text | contains(mark)) else false end));
   def without_ours: (. // []) | map(select(is_ours | not));
   .version = (.version // 1)
   | .hooks = (.hooks // {})
