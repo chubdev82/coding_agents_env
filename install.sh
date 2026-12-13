@@ -13,6 +13,7 @@
 #                     + config.toml 的 [ui.status_line]
 #        antigravity/ → ~/.gemini/config/hooks.json 的 Stop hook
 #                     + ~/.gemini/antigravity-cli/settings.json 的 statusLine
+#        copilot/   → ~/.copilot/hooks/coding_agents_env.json 的通知 hooks
 #      也可只装指定的：bash install.sh claude
 #
 # 原则：只增删本仓库自己的条目（按脚本路径特征识别），机器上已有的其他工具
@@ -136,6 +137,8 @@ else
   { [ -d "$HOME/.gemini/antigravity-cli" ] || [ -d "$HOME/.gemini/antigravity" ] \
     || [ -d "$HOME/.gemini/antigravity-ide" ] || command -v agy >/dev/null 2>&1; } \
     && agents="$agents antigravity"
+  # The directory only. AWS Copilot CLI also installs a `copilot` command.
+  [ -d "${COPILOT_HOME:-$HOME/.copilot}" ] && agents="$agents copilot"
 fi
 
 installed=""
@@ -147,7 +150,7 @@ for a in $agents; do
     echo "ℹ️  跳过 ${a}：本仓库尚无 $a/install.sh"
   fi
 done
-[ -n "$installed" ] || { echo "未检测到任何受支持的 agent（claude / codex / opencode / grok / antigravity）" >&2; exit 1; }
+[ -n "$installed" ] || { echo "未检测到任何受支持的 agent（claude / codex / opencode / grok / antigravity / copilot）" >&2; exit 1; }
 
 echo ""
 echo "✅ 安装完成：$installed"

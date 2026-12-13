@@ -110,10 +110,10 @@ esac
 # ---- 排障日志 ----
 dbg() {
   if [ "$(setting NOTIFY_DEBUG 0)" = "1" ]; then
-    # Grok and Antigravity must also work on machines with no ~/.claude directory.
+    # Grok, Antigravity and Copilot must also work on machines with no ~/.claude directory.
     local debug_dir="$CLAUDE_DIR"
     case "$agent" in
-      Grok|Antigravity)
+      Grok|Antigravity|Copilot)
         debug_dir="$CONFIG_DIR"
         mkdir -p "$debug_dir" 2>/dev/null || return 0 ;;
     esac

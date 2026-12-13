@@ -1,7 +1,7 @@
 # lib — 各 agent 共用的通知内核
 
 把 coding agent 的关键事件推送到手机/IM，解决"命令行窗口放到后台就看不见了"
-的问题。Claude Code / Codex / OpenCode / Grok CLI / Antigravity 各自的目录里只有
+的问题。Claude Code / Codex / OpenCode / Grok CLI / Antigravity / Copilot CLI 各自的目录里只有
 一层薄适配，
 把自家事件翻译成这里的调用；开关、措辞、前台静音、渠道推送全在这里统一处理。
 
@@ -14,7 +14,7 @@
 | `stop_without_transcript` | 明确未提供会话记录路径的回合结束 | 默认静音；开启后与 `stop` 相同 |
 | `other` | 其他通知 | 🔔 [项目@主机] Claude 通知：<正文> |
 
-消息里的 agent 名随调用方变化（Claude / Codex / OpenCode / Grok / Antigravity）。前缀里的
+消息里的 agent 名随调用方变化（Claude / Codex / OpenCode / Grok / Antigravity / Copilot）。前缀里的
 主机名用于多台机器共用一个 IM 渠道时分辨来源（`NOTIFY_SHOW_HOST=0` 可去掉）。
 
 ## 组成
@@ -63,7 +63,7 @@ hook 配置里不设 matcher 过滤，事件先到 `send.sh` 再按开关决定�
 | `NOTIFY_FOCUS_MAX_IDLE` | 120 | 前台静音的"人已走开"阈值（秒） |
 | `DESKTOP_NOTIFY` | 0 | macOS 本机桌面弹窗 |
 | `NOTIFY_SHOW_HOST` | 1 | 消息前缀带主机名 `[项目@主机]` |
-| `NOTIFY_DEBUG` | 0 | 排障日志；Grok 和 Antigravity 写入共用配置目录的 `notify-debug.log`，其他 agent 保留 `~/.claude/notify-debug.log` |
+| `NOTIFY_DEBUG` | 0 | 排障日志；Grok、Antigravity 和 Copilot 写入共用配置目录的 `notify-debug.log`，其他 agent 保留 `~/.claude/notify-debug.log` |
 | `CLAUDE_STATUSLINE_USAGE_API` | 0 | （Claude 状态栏用）设 1 后额外显示按模型的周配额，详见 [claude/statusline/README.md](../claude/statusline/README.md) |
 
 **临时覆盖**：环境变量或命令行前缀里已设的键优先于文件，测试时可以
@@ -145,7 +145,7 @@ agent 所在终端窗口**有键盘焦点**时，跳过所有推送（IM + 桌�
   不写死 `C:`；找不到时再试 `/c/Windows/System32/curl.exe`，仍没有则退回 `curl`）。
   消息数据全走 stdin，两种 curl 下 UTF-8 均不受 argv 编码转换影响。
 - 排障时设 `NOTIFY_DEBUG=1`，每次事件的判定和推送结果（curl 退出码与响应）
-  Grok 和 Antigravity 写入 `${CODING_AGENTS_ENV_DIR:-$HOME/.config/coding_agents_env}/notify-debug.log`；
+  Grok、Antigravity 和 Copilot 写入 `${CODING_AGENTS_ENV_DIR:-$HOME/.config/coding_agents_env}/notify-debug.log`；
   其他 agent 仍写入 `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/notify-debug.log`。
 
 ## 手工测试
