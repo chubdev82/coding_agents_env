@@ -18,6 +18,7 @@ os.environ["PYTHONUTF8"] = "1"
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
     ROOT / "antigravity" / "tests",
+    ROOT / "copilot" / "tests",
     ROOT / "claude" / "tests",
     ROOT / "codex" / "tests",
     ROOT / "grok" / "tests",

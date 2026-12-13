@@ -1,7 +1,7 @@
 # coding_agents_env — coding agent 环境定制仓库
 
 这个仓库集中管理我个人对各个 coding agent（Claude Code / Codex / OpenCode / Grok CLI /
-Google Antigravity）的环境定制：状态栏、通知 hooks 等。目标是在任何新开发机上 clone
+Google Antigravity / GitHub Copilot CLI）的环境定制：状态栏、通知 hooks 等。目标是在任何新开发机上 clone
 下来即可一键部署。
 本文件供各 agent 读取（`CLAUDE.md` 只是 `@AGENTS.md`
 一行引入，给不支持直接读 AGENTS.md 的旧版 Claude Code 用）。
@@ -19,7 +19,8 @@ Google Antigravity）的环境定制：状态栏、通知 hooks 等。目标是�
      新位置、旧路径留软链，token 原样保留；模板新增的开关自动补齐，改过名的
      键用旧值生成新键
    - 检测本机装了哪些 agent（看 `~/.claude` `~/.codex` `~/.config/opencode`
-     `${GROK_HOME:-$HOME/.grok}` `~/.gemini/antigravity-cli` 或 PATH），逐个执行
+     `${GROK_HOME:-$HOME/.grok}` `~/.gemini/antigravity-cli`
+     `${COPILOT_HOME:-$HOME/.copilot}` 或 PATH），逐个执行
      `<agent>/install.sh`。也可指定：`bash install.sh claude` 或 `bash install.sh grok`
    - Claude Code：在 `~/.claude/settings.json` 写入 statusLine 配置和
      Notification/Stop hooks，命令指向本仓库内脚本的绝对路径（git pull 即生效，
@@ -59,9 +60,19 @@ Google Antigravity）的环境定制：状态栏、通知 hooks 等。目标是�
      `~/.gemini/antigravity-cli` / `~/.gemini/antigravity` / `~/.gemini/antigravity-ide`
      或 PATH 里的 `agy`；只有 `~/.gemini` 不算（Gemini CLI 也用它）。Windows 暂不
      支持：只打印一行提示并以 0 退出，不改任何文件
+   - Copilot CLI：只写 `${COPILOT_HOME:-$HOME/.copilot}/hooks/coding_agents_env.json`
+     一个文件，注册 `agentStop` 和 `notification` 两个事件，指向仓库的
+     `copilot/hooks/notify.sh`（事件名作为命令的第一个参数）。Copilot 会加载
+     该目录下每个 `*.json`，所以 `settings.json`、`config.json` 和其他 hook 文件
+     都不动；这个文件里别人加的条目保留。文件不是单个 JSON 对象时安装失败、
+     不改动。不装状态栏（Copilot 自带页脚已显示目录/分支/模型/用量）。没有 idle
+     事件。检测只看 `${COPILOT_HOME:-$HOME/.copilot}` 目录；PATH 里的 `copilot`
+     不算（AWS Copilot CLI 同名）。Windows 上条目用 `exec` + `args` 直接启动
+     Git Bash 的 `bash.exe`，找不到则安装失败；这种写法没有在真实 Windows 安装上
+     验证过
 2. **交互式收集通知渠道配置**。检查 `~/.config/coding_agents_env/notify.env`：
    若没有任何渠道键填了值，在对话中询问用户。判断命令（有输出即视为已配置，
-   通用键和 `CLAUDE_` / `CODEX_` / `OPENCODE_` / `GROK_` / `ANTIGRAVITY_` 前缀键都算）：
+   通用键和 `CLAUDE_` / `CODEX_` / `OPENCODE_` / `GROK_` / `ANTIGRAVITY_` / `COPILOT_` 前缀键都算）：
    `grep -E '^([A-Z]+_)?(TELEGRAM_BOT_TOKEN|DISCORD_WEBHOOK_URL)=.+' ~/.config/coding_agents_env/notify.env`
    - 用哪个通知渠道？（Telegram / Discord / 两者 / 暂不配置）
    - 对应的凭据：Telegram 要 bot token + chat_id（用户没有的话，指引：找
@@ -115,12 +126,20 @@ Google Antigravity）的环境定制：状态栏、通知 hooks 等。目标是�
      按 `antigravity/README.md` 的隔离 dry-run 检查回合结束、待审批，以及子 agent
      和出错结束不通知；不必真发或改本机通知开关。Stop hook 的 stdout 固定是 `{}`，
      dry-run 预览在 stderr。hook 和状态栏在新开的 Antigravity 会话里生效
+   - 装了 Copilot CLI 的机器：
+     `jq '.hooks | {agentStop, notification}' "${COPILOT_HOME:-$HOME/.copilot}/hooks/coding_agents_env.json"`
+     两个事件各有一条指向本仓库 `copilot/hooks/notify.sh` 的命令，末尾分别带
+     `agentStop` / `notification` 参数。按 `copilot/README.md` 的隔离 dry-run 检查
+     回合结束、待审批、问题弹框，以及子 agent、后台任务通知和非 `end_turn` 不通知；
+     不必真发或改本机通知开关。hook 的 stdout 始终为空，dry-run 预览在 stderr。
+     hook 在新开的 Copilot 会话里生效
 4. 提醒用户：
    - 状态栏用量默认只显示 Claude Code 喂给 stdin 的 session/weekly；想看按模型的
      周配额需把 `notify.env` 的 `CLAUDE_STATUSLINE_USAGE_API` 设 1（用本机 OAuth
      token 调未公开接口，默认关闭，不要替用户打开）。开启后 macOS 若弹 Keychain
      授权选 "Always Allow"，不授权时脚本自动回退读 `~/.claude/.credentials.json`
-   - 重启各 agent 会话；Claude Code 和 Antigravity CLI 都可以用 `/hooks` 确认 hooks 已注册
+   - 重启各 agent 会话；Claude Code 和 Antigravity CLI 都可以用 `/hooks` 确认 hooks 已注册，
+     Copilot CLI 用 `/env`
 
 依赖：`bash` `curl` `git` `jq`。缺 `jq` 时 macOS 用 `brew install jq`，
 Windows Git Bash 把 `jq.exe` 放进 PATH。
@@ -187,6 +206,15 @@ jq 检查没有旧路径残留，以及 `~/.config/coding_agents_env/notify.env`
   - `install.sh` 合并 `~/.gemini/config/hooks.json` 的具名 hook 和
     `~/.gemini/antigravity-cli/settings.json` 的 `statusLine`。限制和隔离测试见
     antigravity/README.md
+- `copilot/` — GitHub Copilot CLI（终端里的 `copilot`；不含 VS Code 和云端 agent）：
+  - `hooks/notify.sh` 原生适配层：事件名取自命令的第一个参数（`agentStop` 的
+    负载不带事件名）。主 agent 的 `agentStop` 仅接受 `stopReason=end_turn`，摘要
+    从 `transcriptPath`（`events.jsonl`）读最后一条回复，并等这一批记录落盘
+    （最多 1.5 秒）；`notification` 只接收 `permission_prompt` 和
+    `elicitation_dialog`（问题弹框），两者都按待审批推送，其余类型忽略。stdout
+    始终为空，dry-run 预览走 stderr；不依赖 Claude Code
+  - `install.sh` 在 Copilot 的用户级 hooks 目录写本仓库自己的 hook 文件。没有
+    状态栏。限制和隔离测试见 copilot/README.md
 
 ## 约定
 
@@ -200,7 +228,7 @@ jq 检查没有旧路径残留，以及 `~/.config/coding_agents_env/notify.env`
   本地文件，绝不进仓库
 - 通知行为和状态栏的开关一律加在 `notify.env`（由 `send.sh` / 各 agent 脚本
   运行时读取、带默认值），agent 专属的键加 `CLAUDE_` / `CODEX_` / `OPENCODE_` / `GROK_` /
-  `ANTIGRAVITY_` 前缀；任何 `NOTIFY_*` 开关都支持加前缀只对某个 agent 生效。不要做进各 agent
+  `ANTIGRAVITY_` / `COPILOT_` 前缀；任何 `NOTIFY_*` 开关都支持加前缀只对某个 agent 生效。不要做进各 agent
   配置文件的 matcher——保证部署一次后调开关只改 notify.env、即时生效，
   不需要重装或重启
 - 各 agent 目录的适配层只做"自家事件格式 → send.sh 参数"的翻译，开关、措辞、

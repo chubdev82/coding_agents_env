@@ -2,7 +2,8 @@
 
 集中管理我对各个 coding agent 的环境定制——[Claude Code](https://docs.claude.com/en/docs/claude-code)、
 [Codex](https://developers.openai.com/codex)、[OpenCode](https://opencode.ai)、
-[Grok CLI](grok/README.md)、[Google Antigravity](antigravity/README.md)——
+[Grok CLI](grok/README.md)、[Google Antigravity](antigravity/README.md)、
+[GitHub Copilot CLI](copilot/README.md)——
 clone 到任何新开发机，一条命令（或一句提示词）完成部署。
 （仓库曾名 `cc_statusline`，最初只有 Claude Code 状态栏；后扩展为 `cc_dev_env`；
 接入 Codex / OpenCode 后改为现名。）
@@ -25,6 +26,7 @@ ctx ██████░░░░ 67% | session:3% weekly:9%
 | `opencode/` | OpenCode：通知插件（OpenCode 没有可配置的状态栏） | [opencode/README.md](opencode/README.md) |
 | `grok/` | Grok CLI：两行自定义状态栏（模型/effort/目录/分支/context/费用）、原生 Stop / Notification hooks | [grok/README.md](grok/README.md) |
 | `antigravity/` | Google Antigravity：Stop hook 通知、由状态栏发出的待审批通知、两行自定义状态栏（模型/effort/目录/分支/context/配额）。Windows 暂不支持 | [antigravity/README.md](antigravity/README.md) |
+| `copilot/` | GitHub Copilot CLI：原生 `agentStop` / `notification` hooks 通知（回合结束、待审批、问题弹框）。不做状态栏。Windows 写法未在真实安装上验证 | [copilot/README.md](copilot/README.md) |
 | `install.sh` | 一键部署：共用配置生成/迁移，再按本机装了哪些 agent 分发到各目录，幂等可重复执行 | — |
 | `AGENTS.md` | 让 agent 自己会装：描述部署流程与仓库约定（供各 agent 读取；`CLAUDE.md` 仅一行 `@AGENTS.md`） | — |
 
@@ -52,6 +54,7 @@ bash install.sh            # 自动检测本机装了哪些 agent
 bash install.sh claude     # 只装指定的
 bash install.sh grok       # Grok 原生通知和自定义状态栏，不依赖 Claude Code
 bash install.sh antigravity   # Antigravity 通知和自定义状态栏（macOS / Linux）
+bash install.sh copilot    # GitHub Copilot CLI 通知，不依赖 Claude Code
 ```
 
 两种方式都是幂等的。安装后：
@@ -70,7 +73,11 @@ bash install.sh antigravity   # Antigravity 通知和自定义状态栏（macOS 
 4. Antigravity 的待审批通知由状态栏脚本发出，状态栏被关掉时只剩回合结束通知；
    开关是 `ANTIGRAVITY_NOTIFY_ON_STOP` / `ANTIGRAVITY_NOTIFY_ON_PERMISSION`，
    详见 [Antigravity 说明](antigravity/README.md)
-5. 重启各 agent 会话；Claude Code 和 Antigravity CLI 用 `/hooks` 确认 hooks 已注册
+5. Copilot CLI 的通知只装一个 hook 文件，问题弹框和待审批归为一类；开关是
+   `COPILOT_NOTIFY_ON_STOP` / `COPILOT_NOTIFY_ON_PERMISSION`，
+   详见 [Copilot 说明](copilot/README.md)
+6. 重启各 agent 会话；Claude Code 和 Antigravity CLI 用 `/hooks` 确认 hooks 已注册，
+   Copilot CLI 用 `/env`
 
 **依赖**：`bash` `curl` `git` `jq`（macOS: `brew install jq`；Windows Git Bash:
 把 `jq.exe` 放进 PATH）。支持 macOS / Windows (Git Bash) / Linux。
